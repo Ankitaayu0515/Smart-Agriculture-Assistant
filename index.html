@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSmart – Smart Agriculture Assistant</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+ body{font-family:system-ui,-apple-system,"Noto Sans Devanagari",Segoe UI,sans-serif}
+ .hero{background:radial-gradient(circle at 80% 20%,#fde68a55,transparent 40%),linear-gradient(135deg,#14532d,#3f6212 60%,#854d0e)}
+ .card{background:#fff;border:1px solid #e7e5e4;border-radius:1rem;padding:1.25rem;box-shadow:0 1px 3px #0001}
+ .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:.75rem;padding:.75rem 1.25rem;font-weight:600;transition:.15s}
+ .btn-p{background:#15803d;color:#fff}.btn-p:hover{background:#166534}
+ .btn-s{background:#fef3c7;color:#78350f}.btn-s:hover{background:#fde68a}
+ .btn:disabled{opacity:.5;cursor:not-allowed}
+ input,select{border:1px solid #d6d3d1;border-radius:.75rem;padding:.7rem .9rem;width:100%;background:#fff}
+ label{font-size:.85rem;font-weight:600;color:#44403c}
+ .spin{width:1.2rem;height:1.2rem;border:3px solid #bbf7d0;border-top-color:#15803d;border-radius:50%;animation:s .8s linear infinite}
+ @keyframes s{to{transform:rotate(360deg)}}
+ .nav-a.on{background:#dcfce7;color:#14532d}
+</style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+
+<header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
+ <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+  <button onclick="go('home')" class="text-2xl font-extrabold text-green-800">AgriSmart 🌱</button>
+  <nav id="nav" class="hidden md:flex gap-1"></nav>
+  <div class="flex items-center gap-2">
+   <button id="langBtn" class="btn btn-s !py-2 !px-3" aria-label="Language">हिन्दी</button>
+   <button id="menuBtn" class="md:hidden btn btn-s !py-2 !px-3" aria-label="Menu">☰</button>
+  </div>
+ </div>
+ <nav id="navM" class="hidden md:hidden px-4 pb-3 grid gap-1"></nav>
+</header>
+
+<main>
+<!-- HOME -->
+<section id="p-home" class="page">
+ <div class="hero text-white">
+  <div class="max-w-6xl mx-auto px-4 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
+   <div>
+    <h1 class="text-4xl md:text-5xl font-extrabold leading-tight" data-i="hero_h"></h1>
+    <p class="mt-4 text-lg text-green-50" data-i="hero_p"></p>
+    <div class="mt-8 flex flex-wrap gap-3">
+     <button class="btn bg-amber-300 text-stone-900 hover:bg-amber-200" onclick="go('detect')" data-i="cta1"></button>
+     <button class="btn bg-white/15 border border-white/40 hover:bg-white/25" onclick="go('weather')" data-i="cta2"></button>
+    </div>
+   </div>
+   <svg viewBox="0 0 320 240" class="w-full max-w-md mx-auto" aria-hidden="true">
+    <circle cx="250" cy="55" r="32" fill="#fde68a"/>
+    <path d="M0 190 Q80 150 160 180 T320 170 V240 H0Z" fill="#65a30d"/>
+    <path d="M0 215 Q100 185 200 210 T320 200 V240 H0Z" fill="#3f6212"/>
+    <g stroke="#14532d" stroke-width="5" stroke-linecap="round" fill="#4ade80">
+     <path d="M160 200 V110" fill="none"/>
+     <path d="M160 150 Q120 140 112 112 Q150 114 160 150Z"/><path d="M160 130 Q200 120 208 92 Q170 94 160 130Z"/>
+     <path d="M160 175 Q125 172 115 150 Q150 150 160 175Z"/><path d="M160 112 Q150 85 160 68 Q172 88 160 112Z"/>
+    </g>
+   </svg>
+  </div>
+ </div>
+ <div class="max-w-6xl mx-auto px-4 py-12">
+  <h2 class="text-2xl font-bold text-green-900" data-i="feat_t"></h2>
+  <div class="mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-4" id="features"></div>
+  <h2 class="mt-12 text-2xl font-bold text-green-900" data-i="how_t"></h2>
+  <div class="mt-5 grid md:grid-cols-3 gap-4" id="how"></div>
+ </div>
+</section>
+
+<!-- DETECT -->
+<section id="p-detect" class="page hidden max-w-5xl mx-auto px-4 py-8">
+ <h2 class="text-3xl font-extrabold text-green-900" data-i="det_t"></h2>
+ <div id="modelBadge" class="mt-2 text-sm"></div>
+ <div class="mt-3 rounded-xl bg-amber-50 border border-amber-300 p-3 text-amber-900 text-sm" data-i="disc"></div>
+ <div class="mt-6 grid md:grid-cols-2 gap-6">
+  <div class="card">
+   <div id="drop" class="border-2 border-dashed border-green-300 rounded-xl min-h-56 flex items-center justify-center bg-green-50/50 overflow-hidden">
+    <span id="ph" class="text-stone-500 text-center p-4" data-i="ph"></span>
+    <img id="preview" class="hidden max-h-72 w-full object-contain" alt="Leaf preview">
+   </div>
+   <div class="mt-4 flex flex-wrap gap-3">
+    <button class="btn btn-s" id="upBtn" data-i="upload"></button>
+    <button class="btn btn-s" id="camBtn" data-i="camera"></button>
+    <button class="btn btn-p" id="analyzeBtn" disabled data-i="analyze"></button>
+   </div>
+   <input id="fileIn" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+   <input id="camIn" type="file" accept="image/*" capture="environment" class="hidden">
+   <p id="detMsg" class="mt-3 text-sm"></p>
+  </div>
+  <div class="card" id="result"><p class="text-stone-500" data-i="res_ph"></p></div>
+ </div>
+</section>
+
+<!-- WEATHER -->
+<section id="p-weather" class="page hidden max-w-6xl mx-auto px-4 py-8">
+ <h2 class="text-3xl font-extrabold text-green-900" data-i="wea_t"></h2>
+ <form id="wForm" class="mt-4 flex gap-2 max-w-xl" onsubmit="return false">
+  <input id="wq" type="text" placeholder="" data-iph="wea_ph" autocomplete="off">
+  <button class="btn btn-p" id="wBtn" data-i="search"></button>
+  <button class="btn btn-s" id="gpsBtn" type="button" title="GPS">📍</button>
+ </form>
+ <p id="wMsg" class="mt-2 text-sm"></p>
+ <div id="wOut" class="mt-5"></div>
+</section>
+
+<!-- RECOMMENDATIONS -->
+<section id="p-recs" class="page hidden max-w-5xl mx-auto px-4 py-8">
+ <h2 class="text-3xl font-extrabold text-green-900" data-i="rec_t"></h2>
+ <div class="card mt-4 grid sm:grid-cols-2 gap-4">
+  <div><label data-i="crop"></label><select id="rCrop"></select></div>
+  <div><label data-i="soil"></label><select id="rSoil"></select></div>
+  <div><label data-i="stage"></label><select id="rStage"></select></div>
+  <div><label data-i="loc"></label><input id="rLoc" type="text" data-iph="wea_ph"></div>
+  <div class="sm:col-span-2"><button class="btn btn-p" id="recBtn" data-i="getrec"></button> <span id="recMsg" class="text-sm ml-2"></span></div>
+ </div>
+ <div id="recOut" class="mt-5 grid md:grid-cols-2 gap-4"></div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="p-dash" class="page hidden max-w-6xl mx-auto px-4 py-8">
+ <h2 class="text-3xl font-extrabold text-green-900" data-i="dash_t"></h2>
+ <div class="mt-5 grid md:grid-cols-3 gap-4">
+  <div class="card"><div class="text-sm text-stone-500" data-i="scans"></div><div id="dScans" class="text-4xl font-extrabold text-green-800 mt-1">0</div></div>
+  <div class="card md:col-span-2"><div class="text-sm text-stone-500" data-i="curw"></div><div id="dWeather" class="mt-1"></div></div>
+  <div class="card md:col-span-2"><h3 class="font-bold" data-i="hist"></h3><div id="dHist" class="mt-2 text-sm"></div>
+   <button class="btn btn-s mt-3 !py-2" id="clrBtn" data-i="clear"></button></div>
+  <div class="card"><h3 class="font-bold" data-i="alerts"></h3><div id="dAlerts" class="mt-2 text-sm"></div></div>
+  <div class="card md:col-span-3"><h3 class="font-bold" data-i="pers"></h3><div id="dRec" class="mt-2 text-sm"></div></div>
+ </div>
+</section>
+
+<!-- ABOUT -->
+<section id="p-about" class="page hidden max-w-4xl mx-auto px-4 py-8">
+ <h2 class="text-3xl font-extrabold text-green-900" data-i="about_t"></h2>
+ <p class="mt-3 text-stone-700" data-i="about_p"></p>
+ <div class="card mt-6">
+  <h3 class="font-bold text-xl" data-i="contact_t"></h3>
+  <form id="cForm" class="mt-3 grid gap-3" onsubmit="return false">
+   <div><label data-i="name"></label><input id="cName" maxlength="80"></div>
+   <div><label data-i="email"></label><input id="cEmail" type="email" maxlength="120"></div>
+   <div><label data-i="msg"></label><textarea id="cMsg" rows="4" maxlength="1000" class="border border-stone-300 rounded-xl p-3 w-full"></textarea></div>
+   <div><button class="btn btn-p" id="cBtn" data-i="send"></button> <span id="cOut" class="text-sm ml-2"></span></div>
+  </form>
+ </div>
+</section>
+</main>
+
+<footer class="mt-10 bg-green-950 text-green-100 text-sm">
+ <div class="max-w-6xl mx-auto px-4 py-6" data-i="foot"></div>
+</footer>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang=localStorage.getItem('as_lang')||'en';
+const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+
+/* ---------- i18n ---------- */
+const T={en:{
+ home:'Home',detect:'Disease Detection',weather:'Weather',recs:'Recommendations',dash:'Dashboard',about:'About Us',
+ hero_h:'Smart Farming, Healthy Crops, Better Future.',hero_p:'Detect crop diseases early and make smarter farming decisions with AI.',
+ cta1:'Detect Plant Disease',cta2:'Check Weather',feat_t:'Key features',how_t:'How it works',
+ f1:['🔬','Disease detection','Upload a leaf photo and get an AI diagnosis with treatment ideas.'],
+ f2:['⛅','Live weather','Real forecasts for your village or city, with farming advice.'],
+ f3:['🌾','Smart recommendations','Irrigation, fertilizer and care tips for your crop and soil.'],
+ f4:['📊','Farmer dashboard','Track scans, alerts and advice in one place.'],
+ h1:['1','Take a photo','Photograph one affected leaf in good light.'],h2:['2','Analyze','AI checks the leaf and shows what it found.'],h3:['3','Act with care','Follow the advice and confirm with an expert.'],
+ det_t:'AI Plant Disease Detection',disc:'⚠️ AI predictions are preliminary. Please confirm with an agricultural expert or your local KVK before applying any treatment.',
+ ph:'No image yet. Upload or take a photo of a single leaf.',upload:'📁 Upload image',camera:'📷 Use camera',analyze:'Analyze Plant',analyzing:'Analyzing…',
+ res_ph:'Results will appear here after you analyze a leaf.',m_on:'✅ AI model connected',m_off:'⚠️ AI model not connected. Analysis is unavailable until the server has an HF_TOKEN (see README). No fake results are shown.',
+ badtype:'Please choose a JPG, PNG or WebP image.',toobig:'Image is larger than 8 MB.',noimg:'Please add an image first.',
+ unclear:'The image is unclear or the AI is not confident. Please upload another photo: one leaf, in daylight, in focus, filling the frame.',
+ disease:'Detected',conf:'Confidence',symptoms:'Symptoms',causes:'Possible causes',treatment:'Recommended treatment',prevention:'Prevention',alt:'Other possibilities',
+ gen:'General guidance for this disease type, not a prescription.',neterr:'Could not reach the server. Is the backend running?',
+ wea_t:'Weather & Farming Advice',wea_ph:'Village, city or location',search:'Search',nofind:'Location not found. Try a nearby town.',typeloc:'Please type a location.',
+ temp:'Temperature',hum:'Humidity',rain:'Rain chance',wind:'Wind',fc:'7-day forecast',adv:'Farming advice',wfail:'Weather service unavailable. Try again.',gpsfail:'Could not get your location.',
+ a_rain:'Rain expected: consider delaying irrigation.',a_hot:'High temperature: monitor soil moisture and crop water needs.',a_hum:'High humidity: watch crops for fungal disease symptoms.',a_wind:'Strong winds: protect vulnerable crops (staking, wind breaks).',a_cold:'Very low temperature: protect sensitive crops from cold/frost.',a_ok:'Conditions look normal. Continue routine care.',
+ rec_t:'AI Farming Recommendations',crop:'Crop',soil:'Soil type',stage:'Growth stage',loc:'Location (for weather alerts)',getrec:'Get recommendations',
+ sec:['Crop care','Irrigation','Fertilizer','Disease prevention','Seasonal tips','Weather alerts'],
+ fert_note:'Get a soil test and follow your KVK/fertilizer label for exact doses.',needloc:'(optional) add a location for live weather alerts',
+ dash_t:'Farmer Dashboard',scans:'Total plant scans',curw:'Current weather',hist:'Recent detections',clear:'Clear history',alerts:'Farming alerts',pers:'Personalized recommendations',
+ none:'Nothing yet.',nowx:'Search a location in Weather to see it here.',norec:'Create recommendations to see them here.',
+ about_t:'About AgriSmart',about_p:'AgriSmart (PS03 – Smart Agriculture Assistant) helps farmers detect plant diseases early, understand treatment options and plan work with real weather data. It supports English and Hindi and works on phones.',
+ contact_t:'Contact us',name:'Name',email:'Email',msg:'Message',send:'Send message',bad:'Please fill all fields with a valid email.',sent:'Thank you! Your message is ready to send in your email app.',
+ foot:'© AgriSmart · AI results are preliminary; always confirm with an agricultural expert. Weather: Open-Meteo.',
+ crops:{rice:'Rice',wheat:'Wheat',maize:'Maize',cotton:'Cotton',sugarcane:'Sugarcane',tomato:'Tomato',potato:'Potato',soybean:'Soybean',mustard:'Mustard'},
+ soils:{alluvial:'Alluvial',black:'Black (regur)',red:'Red',sandy:'Sandy',clay:'Clay'},
+ stages:{sowing:'Sowing / seedling',veg:'Vegetative growth',flower:'Flowering',fruit:'Fruit / grain filling',harvest:'Harvest'},
+ w_low:'Low',w_med:'Moderate',w_high:'High',
+ c_water:(l)=>`${l} water need crop.`,
+ s_irr:{alluvial:'Alluvial soil holds water well: irrigate at moderate intervals.',black:'Black soil retains moisture: irrigate less often and avoid waterlogging.',red:'Red soil drains quickly: irrigate lightly and add organic matter.',sandy:'Sandy soil drains very fast: irrigate often in small amounts, mulch to save water.',clay:'Clay holds water: avoid over-irrigation and ensure drainage.'},
+ st_care:{sowing:'Use certified seed, treat seed as advised locally, keep soil moist but not soggy.',veg:'Weed regularly and thin crowded plants; scout weekly for pests.',flower:'Avoid water stress now; protect flowers from heavy spray and pests.',fruit:'Keep steady moisture; support heavy plants and scout for pests.',harvest:'Harvest at correct maturity, in dry weather; dry and store properly.'},
+ st_irr:{sowing:'Light, frequent irrigation to help germination.',veg:'Irrigate on a regular schedule as soil dries.',flower:'Critical stage: do not let soil dry out.',fruit:'Critical stage: maintain steady moisture.',harvest:'Stop irrigation as advised for your crop before harvest.'},
+ st_fert:{sowing:'Apply basal dose (phosphorus/potash and organic manure) at sowing.',veg:'Nitrogen top-dressing supports leaf growth.',flower:'Balanced nutrients; avoid excess nitrogen.',fruit:'Potash supports fruit/grain quality.',harvest:'No fertilizer now. Plan next season’s soil test.'},
+ dis_gen:'Rotate crops, use resistant seed, keep field clean, avoid wetting leaves, and scout weekly.',dis_hum:'Humidity is high: check leaves often for spots or powdery growth.',
+ seas:{kharif:'Kharif crop (sown with monsoon, Jun–Jul, harvested Oct–Nov).',rabi:'Rabi crop (sown Oct–Dec, harvested Mar–Apr).',annual:'Long-duration crop: plan inputs across seasons.'}
+},hi:{
+ home:'होम',detect:'रोग पहचान',weather:'मौसम',recs:'सुझाव',dash:'डैशबोर्ड',about:'हमारे बारे में',
+ hero_h:'स्मार्ट खेती, स्वस्थ फसल, बेहतर भविष्य।',hero_p:'AI की मदद से फसल के रोग जल्दी पहचानें और खेती के बेहतर फैसले लें।',
+ cta1:'पौधे का रोग पहचानें',cta2:'मौसम देखें',feat_t:'मुख्य सुविधाएँ',how_t:'यह कैसे काम करता है',
+ f1:['🔬','रोग पहचान','पत्ती की फ़ोटो डालें और AI से रोग व उपचार के सुझाव पाएँ।'],
+ f2:['⛅','लाइव मौसम','अपने गाँव/शहर का असली पूर्वानुमान और खेती की सलाह।'],
+ f3:['🌾','स्मार्ट सुझाव','आपकी फसल और मिट्टी के लिए सिंचाई, खाद और देखभाल।'],
+ f4:['📊','किसान डैशबोर्ड','स्कैन, अलर्ट और सलाह एक जगह देखें।'],
+ h1:['1','फ़ोटो लें','अच्छी रोशनी में एक प्रभावित पत्ती की फ़ोटो लें।'],h2:['2','जाँच करें','AI पत्ती की जाँच करके नतीजा दिखाता है।'],h3:['3','सावधानी से अमल करें','सलाह मानें और विशेषज्ञ से पुष्टि करें।'],
+ det_t:'AI पौधा रोग पहचान',disc:'⚠️ AI के नतीजे प्रारंभिक हैं। कोई भी उपचार करने से पहले कृषि विशेषज्ञ या अपने KVK से पुष्टि ज़रूर करें।',
+ ph:'अभी कोई फ़ोटो नहीं। एक पत्ती की फ़ोटो अपलोड करें या खींचें।',upload:'📁 फ़ोटो अपलोड करें',camera:'📷 कैमरा',analyze:'पौधे की जाँच करें',analyzing:'जाँच हो रही है…',
+ res_ph:'पत्ती की जाँच के बाद नतीजे यहाँ दिखेंगे।',m_on:'✅ AI मॉडल जुड़ा है',m_off:'⚠️ AI मॉडल जुड़ा नहीं है। सर्वर पर HF_TOKEN लगने तक जाँच उपलब्ध नहीं (README देखें)। कोई नकली नतीजा नहीं दिखाया जाएगा।',
+ badtype:'कृपया JPG, PNG या WebP फ़ोटो चुनें।',toobig:'फ़ोटो 8 MB से बड़ी है।',noimg:'पहले फ़ोटो जोड़ें।',
+ unclear:'फ़ोटो साफ़ नहीं है या AI को भरोसा नहीं है। कृपया दूसरी फ़ोटो डालें: एक पत्ती, दिन की रोशनी में, साफ़ और पूरे फ्रेम में।',
+ disease:'पहचाना गया',conf:'भरोसा',symptoms:'लक्षण',causes:'संभावित कारण',treatment:'सुझाया गया उपचार',prevention:'रोकथाम',alt:'अन्य संभावनाएँ',
+ gen:'यह इस रोग-प्रकार की सामान्य सलाह है, पर्चा नहीं।',neterr:'सर्वर से संपर्क नहीं हो पाया। क्या बैकएंड चालू है?',
+ wea_t:'मौसम और खेती की सलाह',wea_ph:'गाँव, शहर या स्थान',search:'खोजें',nofind:'स्थान नहीं मिला। पास का कस्बा आज़माएँ।',typeloc:'कृपया स्थान लिखें।',
+ temp:'तापमान',hum:'नमी',rain:'बारिश की संभावना',wind:'हवा',fc:'7 दिन का पूर्वानुमान',adv:'खेती की सलाह',wfail:'मौसम सेवा अभी उपलब्ध नहीं। दोबारा कोशिश करें।',gpsfail:'आपकी लोकेशन नहीं मिल सकी।',
+ a_rain:'बारिश की संभावना: सिंचाई टालने पर विचार करें।',a_hot:'तेज़ गर्मी: मिट्टी की नमी और फसल की पानी की ज़रूरत पर नज़र रखें।',a_hum:'अधिक नमी: फफूंद रोग के लक्षणों के लिए फसल देखते रहें।',a_wind:'तेज़ हवा: नाज़ुक फसलों को सहारा/आड़ दें।',a_cold:'बहुत कम तापमान: संवेदनशील फसल को पाले/ठंड से बचाएँ।',a_ok:'मौसम सामान्य है। नियमित देखभाल जारी रखें।',
+ rec_t:'AI खेती सुझाव',crop:'फसल',soil:'मिट्टी का प्रकार',stage:'वृद्धि की अवस्था',loc:'स्थान (मौसम अलर्ट के लिए)',getrec:'सुझाव पाएँ',
+ sec:['फसल देखभाल','सिंचाई','खाद','रोग रोकथाम','मौसमी सुझाव','मौसम अलर्ट'],
+ fert_note:'मिट्टी की जाँच कराएँ और सही मात्रा के लिए KVK/खाद के लेबल का पालन करें।',needloc:'(वैकल्पिक) लाइव मौसम अलर्ट के लिए स्थान डालें',
+ dash_t:'किसान डैशबोर्ड',scans:'कुल पौधा स्कैन',curw:'अभी का मौसम',hist:'हाल की पहचान',clear:'इतिहास मिटाएँ',alerts:'खेती अलर्ट',pers:'आपके लिए सुझाव',
+ none:'अभी कुछ नहीं।',nowx:'यहाँ देखने के लिए मौसम में स्थान खोजें।',norec:'यहाँ देखने के लिए सुझाव बनाएँ।',
+ about_t:'AgriSmart के बारे में',about_p:'AgriSmart (PS03 – स्मार्ट एग्रीकल्चर असिस्टेंट) किसानों को पौधों के रोग जल्दी पहचानने, उपचार समझने और असली मौसम डेटा से काम की योजना बनाने में मदद करता है। यह हिन्दी व अंग्रेज़ी में है और फ़ोन पर चलता है।',
+ contact_t:'संपर्क करें',name:'नाम',email:'ईमेल',msg:'संदेश',send:'संदेश भेजें',bad:'कृपया सभी जानकारी और सही ईमेल भरें।',sent:'धन्यवाद! आपका संदेश आपके ईमेल ऐप में भेजने के लिए तैयार है।',
+ foot:'© AgriSmart · AI के नतीजे प्रारंभिक हैं; हमेशा कृषि विशेषज्ञ से पुष्टि करें। मौसम: Open-Meteo।',
+ crops:{rice:'धान',wheat:'गेहूँ',maize:'मक्का',cotton:'कपास',sugarcane:'गन्ना',tomato:'टमाटर',potato:'आलू',soybean:'सोयाबीन',mustard:'सरसों'},
+ soils:{alluvial:'जलोढ़',black:'काली (रेगुर)',red:'लाल',sandy:'रेतीली',clay:'चिकनी'},
+ stages:{sowing:'बुवाई / अंकुर',veg:'वानस्पतिक वृद्धि',flower:'फूल आना',fruit:'फल / दाना भरना',harvest:'कटाई'},
+ w_low:'कम',w_med:'मध्यम',w_high:'अधिक',
+ c_water:(l)=>`पानी की ज़रूरत: ${l}।`,
+ s_irr:{alluvial:'जलोढ़ मिट्टी पानी अच्छा रोकती है: मध्यम अंतराल पर सिंचाई करें।',black:'काली मिट्टी नमी रोकती है: कम बार सिंचाई करें, जलभराव न होने दें।',red:'लाल मिट्टी से पानी जल्दी निकलता है: हल्की सिंचाई करें और जैविक खाद मिलाएँ।',sandy:'रेतीली मिट्टी में पानी बहुत जल्दी निकलता है: थोड़ा-थोड़ा बार-बार दें, मल्चिंग करें।',clay:'चिकनी मिट्टी पानी रोकती है: ज़्यादा सिंचाई न करें, जल-निकास रखें।'},
+ st_care:{sowing:'प्रमाणित बीज लें, स्थानीय सलाह से बीज उपचार करें, मिट्टी नम रखें पर गीली नहीं।',veg:'नियमित निराई करें, घने पौधे विरल करें, हर सप्ताह कीट देखें।',flower:'अब पानी की कमी न होने दें; फूलों को कीट व तेज़ छिड़काव से बचाएँ।',fruit:'नमी बनाए रखें; भारी पौधों को सहारा दें और कीट देखें।',harvest:'सही परिपक्वता पर, सूखे मौसम में कटाई करें; ठीक से सुखाकर भंडारण करें।'},
+ st_irr:{sowing:'अंकुरण के लिए हल्की व बार-बार सिंचाई।',veg:'मिट्टी सूखने पर नियमित सिंचाई करें।',flower:'नाज़ुक अवस्था: मिट्टी सूखने न दें।',fruit:'नाज़ुक अवस्था: नमी बनाए रखें।',harvest:'कटाई से पहले फसल के अनुसार सिंचाई बंद करें।'},
+ st_fert:{sowing:'बुवाई पर आधार खाद (फॉस्फोरस/पोटाश व गोबर खाद) दें।',veg:'पत्तियों की वृद्धि के लिए नाइट्रोजन की टॉप-ड्रेसिंग दें।',flower:'संतुलित पोषण दें; नाइट्रोजन अधिक न दें।',fruit:'पोटाश फल/दाने की गुणवत्ता बढ़ाता है।',harvest:'अब खाद नहीं। अगले मौसम के लिए मिट्टी की जाँच कराएँ।'},
+ dis_gen:'फसल चक्र अपनाएँ, रोग-रोधी बीज लें, खेत साफ़ रखें, पत्तियाँ गीली न करें और हर सप्ताह निरीक्षण करें।',dis_hum:'नमी अधिक है: पत्तियों पर धब्बे या पाउडर जैसी परत बार-बार देखें।',
+ seas:{kharif:'खरीफ़ फसल (मानसून में जून–जुलाई बुवाई, अक्टूबर–नवंबर कटाई)।',rabi:'रबी फसल (अक्टूबर–दिसंबर बुवाई, मार्च–अप्रैल कटाई)।',annual:'लंबी अवधि की फसल: मौसमों के हिसाब से योजना बनाएँ।'}
+}};
+const t=k=>T[lang][k];
+const CROPS={rice:['high','kharif'],wheat:['med','rabi'],maize:['med','kharif'],cotton:['med','kharif'],sugarcane:['high','annual'],tomato:['med','rabi'],potato:['med','rabi'],soybean:['med','kharif'],mustard:['low','rabi']};
+const wLabel=w=>t('w_'+w);
+
+/* ---------- navigation ---------- */
+const PAGES=['home','detect','weather','recs','dash','about'];
+function renderNav(){
+ const h=PAGES.map(p=>`<button data-p="${p}" class="nav-a px-3 py-2 rounded-lg font-semibold text-stone-700 hover:bg-green-50 text-left">${t(p)}</button>`).join('');
+ $('#nav').innerHTML=h;$('#navM').innerHTML=h;
+ $$('.nav-a').forEach(b=>b.onclick=()=>go(b.dataset.p));
+ markNav();
+}
+function markNav(){const p=cur();$$('.nav-a').forEach(b=>b.classList.toggle('on',b.dataset.p===p))}
+const cur=()=>{const h=location.hash.slice(1);return PAGES.includes(h)?h:'home'};
+function go(p){location.hash=p}
+function show(){
+ const p=cur();$$('.page').forEach(s=>s.classList.toggle('hidden',s.id!=='p-'+p));
+ $('#navM').classList.add('hidden');markNav();window.scrollTo(0,0);
+ if(p==='dash')renderDash();if(p==='detect')checkModel();
+}
+addEventListener('hashchange',show);
+$('#menuBtn').onclick=()=>$('#navM').classList.toggle('hidden');
+
+/* ---------- language ---------- */
+function applyLang(){
+ document.documentElement.lang=lang;
+ $$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+ $$('[data-iph]').forEach(e=>e.placeholder=t(e.dataset.iph));
+ $('#langBtn').textContent=lang==='en'?'हिन्दी':'English';
+ $('#features').innerHTML=['f1','f2','f3','f4'].map(k=>`<div class="card"><div class="text-3xl">${t(k)[0]}</div><h3 class="font-bold mt-2">${t(k)[1]}</h3><p class="text-sm text-stone-600 mt-1">${t(k)[2]}</p></div>`).join('');
+ $('#how').innerHTML=['h1','h2','h3'].map(k=>`<div class="card flex gap-3"><div class="w-9 h-9 shrink-0 rounded-full bg-green-700 text-white grid place-items-center font-bold">${t(k)[0]}</div><div><h3 class="font-bold">${t(k)[1]}</h3><p class="text-sm text-stone-600">${t(k)[2]}</p></div></div>`).join('');
+ fillSelect('#rCrop',t('crops'));fillSelect('#rSoil',t('soils'));fillSelect('#rStage',t('stages'));
+ renderNav();renderModelBadge();
+ if(lastRes)showResult(lastRes);if(lastW)renderWeather(lastW);if(lastRec)renderRec(lastRec);
+ if(cur()==='dash')renderDash();
+}
+function fillSelect(sel,obj){const el=$(sel),v=el.value;el.innerHTML=Object.entries(obj).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');if(v)el.value=v}
+$('#langBtn').onclick=()=>{lang=lang==='en'?'hi':'en';localStorage.setItem('as_lang',lang);applyLang()};
+
+/* ---------- disease detection ---------- */
+let file=null,lastRes=null,modelOn=null;
+async function checkModel(){try{const r=await fetch('/api/health');modelOn=(await r.json()).model_connected}catch{modelOn=false}renderModelBadge()}
+function renderModelBadge(){const b=$('#modelBadge');if(modelOn===null){b.textContent='';return}b.className='mt-2 text-sm '+(modelOn?'text-green-700':'text-red-700 font-semibold');b.textContent=modelOn?t('m_on'):t('m_off')}
+function setMsg(el,txt,err=true){el.textContent=txt;el.className=el.className.replace(/ ?text-(red|green)-700/g,'')+(txt?(err?' text-red-700':' text-green-700'):'')}
+$('#upBtn').onclick=()=>$('#fileIn').click();
+$('#camBtn').onclick=()=>$('#camIn').click();
+$('#drop').onclick=()=>$('#fileIn').click();
+['#fileIn','#camIn'].forEach(s=>$(s).onchange=e=>pick(e.target.files[0]));
+function pick(f){
+ const m=$('#detMsg');setMsg(m,'');if(!f)return;
+ if(!/^image\/(jpeg|png|webp)$/.test(f.type)){setMsg(m,t('badtype'));return}
+ if(f.size>8*1024*1024){setMsg(m,t('toobig'));return}
+ file=f;const img=$('#preview');img.src=URL.createObjectURL(f);img.classList.remove('hidden');$('#ph').classList.add('hidden');
+ $('#analyzeBtn').disabled=false;
+}
+$('#analyzeBtn').onclick=async()=>{
+ const m=$('#detMsg'),b=$('#analyzeBtn');setMsg(m,'');
+ if(!file){setMsg(m,t('noimg'));return}
+ b.disabled=true;b.textContent=t('analyzing');
+ $('#result').innerHTML=`<div class="flex items-center gap-3"><div class="spin"></div><span>${t('analyzing')}</span></div>`;
+ try{
+  const fd=new FormData();fd.append('file',file);
+  const r=await fetch('/api/analyze',{method:'POST',body:fd});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.detail||('Error '+r.status));
+  lastRes=d;showResult(d);
+  if(d.status==='ok'){const h=J('as_hist',[]);h.unshift({t:Date.now(),label:d.label,conf:d.confidence,cat:d.category});localStorage.setItem('as_hist',JSON.stringify(h.slice(0,50)))}
+ }catch(e){
+  lastRes=null;$('#result').innerHTML=`<p class="text-red-700 font-semibold">${esc(e instanceof TypeError?t('neterr'):e.message)}</p>`;
+ }finally{b.disabled=false;b.textContent=t('analyze')}
+};
+function list(a){return `<ul class="list-disc pl-5 space-y-1">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
+function showResult(d){
+ if(d.status!=='ok'){$('#result').innerHTML=`<p class="text-amber-800 font-semibold">${t('unclear')}</p>`;return}
+ const i=d.info[lang],ok=d.category==='healthy';
+ $('#result').innerHTML=`
+ <div class="rounded-xl p-3 ${ok?'bg-green-100':'bg-amber-100'}"><div class="text-xs text-stone-600">${t('disease')}</div>
+  <div class="text-2xl font-extrabold">${esc(d.label)}</div>
+  <div class="mt-1 text-sm">${t('conf')}: <b>${d.confidence}%</b></div>
+  <div class="mt-2 h-2 bg-white rounded"><div class="h-2 rounded bg-green-600" style="width:${d.confidence}%"></div></div></div>
+ ${[['symptoms','🔎'],['causes','❓'],['treatment','💊'],['prevention','🛡️']].map(([k,ic])=>`<h4 class="mt-4 font-bold">${ic} ${t(k)}</h4>${list(i[k])}`).join('')}
+ ${d.alternatives?.length?`<p class="mt-4 text-xs text-stone-500">${t('alt')}: ${d.alternatives.map(a=>esc(a.label)+' ('+a.confidence+'%)').join(', ')}</p>`:''}
+ <p class="mt-3 text-xs text-stone-500">${t('gen')} ${t('disc')}</p>`;
+}
+
+/* ---------- weather ---------- */
+let lastW=null;
+const WX={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',71:'❄️',73:'❄️',75:'❄️',80:'🌦️',81:'🌧️',82:'⛈️',95:'⛈️',96:'⛈️',99:'⛈️'};
+const wi=c=>WX[c]??'🌡️';
+function advice(w){
+ const a=[];
+ if(w.rain>=60)a.push('a_rain');if(w.temp>=35)a.push('a_hot');if(w.hum>=80)a.push('a_hum');if(w.wind>=30)a.push('a_wind');if(w.temp<=8)a.push('a_cold');
+ return a;
+}
+async function loadWeather(lat,lon,name){
+ const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&forecast_days=7`;
+ const r=await fetch(u);if(!r.ok)throw new Error('wx');const d=await r.json();
+ const w={name,temp:Math.round(d.current.temperature_2m),hum:d.current.relative_humidity_2m,wind:Math.round(d.current.wind_speed_10m),code:d.current.weather_code,
+  rain:d.daily.precipitation_probability_max[0]??0,
+  days:d.daily.time.map((x,i)=>({date:x,code:d.daily.weather_code[i],max:Math.round(d.daily.temperature_2m_max[i]),min:Math.round(d.daily.temperature_2m_min[i]),rain:d.daily.precipitation_probability_max[i]??0}))};
+ localStorage.setItem('as_weather',JSON.stringify({name,temp:w.temp,hum:w.hum,rain:w.rain,wind:w.wind,code:w.code}));
+ return w;
+}
+async function geocode(q){
+ const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=${lang==='hi'?'hi':'en'}&format=json`);
+ const d=await r.json();const p=d.results?.[0];if(!p)return null;
+ return {lat:p.latitude,lon:p.longitude,name:[p.name,p.admin1,p.country].filter(Boolean).join(', ')};
+}
+async function searchWeather(q,msgEl){
+ setMsg(msgEl,'');if(!q.trim()){setMsg(msgEl,t('typeloc'));return null}
+ try{const g=await geocode(q.trim());if(!g){setMsg(msgEl,t('nofind'));return null}return await loadWeather(g.lat,g.lon,g.name)}
+ catch{setMsg(msgEl,t('wfail'));return null}
+}
+$('#wBtn').onclick=async()=>{const b=$('#wBtn');b.disabled=true;$('#wOut').innerHTML='<div class="spin"></div>';
+ const w=await searchWeather($('#wq').value,$('#wMsg'));b.disabled=false;
+ if(w){lastW=w;renderWeather(w)}else $('#wOut').innerHTML=''};
+$('#wq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#wBtn').click()}});
+$('#gpsBtn').onclick=()=>{
+ if(!navigator.geolocation){setMsg($('#wMsg'),t('gpsfail'));return}
+ $('#wOut').innerHTML='<div class="spin"></div>';
+ navigator.geolocation.getCurrentPosition(async p=>{try{lastW=await loadWeather(p.coords.latitude,p.coords.longitude,`${p.coords.latitude.toFixed(2)}, ${p.coords.longitude.toFixed(2)}`);renderWeather(lastW)}catch{setMsg($('#wMsg'),t('wfail'));$('#wOut').innerHTML=''}},
+  ()=>{setMsg($('#wMsg'),t('gpsfail'));$('#wOut').innerHTML=''});
+};
+function renderWeather(w){
+ const adv=advice(w),fmt=d=>new Date(d+'T00:00').toLocaleDateString(lang==='hi'?'hi-IN':'en-IN',{weekday:'short',day:'numeric'});
+ $('#wOut').innerHTML=`
+ <div class="card"><div class="flex items-center gap-4"><div class="text-5xl">${wi(w.code)}</div><div><div class="font-bold text-lg">${esc(w.name)}</div><div class="text-4xl font-extrabold text-green-800">${w.temp}°C</div></div></div>
+  <div class="mt-4 grid grid-cols-3 gap-3 text-center">
+   <div class="rounded-xl bg-sky-50 p-3">💧<div class="text-xs text-stone-500">${t('hum')}</div><b>${w.hum}%</b></div>
+   <div class="rounded-xl bg-blue-50 p-3">🌧️<div class="text-xs text-stone-500">${t('rain')}</div><b>${w.rain}%</b></div>
+   <div class="rounded-xl bg-stone-100 p-3">💨<div class="text-xs text-stone-500">${t('wind')}</div><b>${w.wind} km/h</b></div></div></div>
+ <div class="card mt-4"><h3 class="font-bold">🌱 ${t('adv')}</h3>${list((adv.length?adv:['a_ok']).map(k=>t(k)))}</div>
+ <h3 class="font-bold mt-6">${t('fc')}</h3>
+ <div class="mt-2 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">${w.days.map(d=>`<div class="card text-center !p-3"><div class="text-xs text-stone-500">${fmt(d.date)}</div><div class="text-3xl">${wi(d.code)}</div><div class="text-sm"><b>${d.max}°</b> / ${d.min}°</div><div class="text-xs text-blue-700">🌧️ ${d.rain}%</div></div>`).join('')}</div>`;
+}
+
+/* ---------- recommendations ---------- */
+let lastRec=null;
+$('#recBtn').onclick=async()=>{
+ const b=$('#recBtn'),m=$('#recMsg');setMsg(m,'');
+ const rec={crop:$('#rCrop').value,soil:$('#rSoil').value,stage:$('#rStage').value,loc:$('#rLoc').value.trim(),w:null};
+ if(rec.loc){b.disabled=true;rec.w=await searchWeather(rec.loc,m);b.disabled=false;if(!rec.w)return}
+ else setMsg(m,t('needloc'),false);
+ lastRec=rec;localStorage.setItem('as_rec',JSON.stringify({crop:rec.crop,soil:rec.soil,stage:rec.stage,w:rec.w&&{name:rec.w.name,temp:rec.w.temp,hum:rec.w.hum,rain:rec.w.rain,wind:rec.w.wind}}));
+ renderRec(rec);
+};
+function recSections(r){
+ const [water,season]=CROPS[r.crop];
+ const wx=r.w?advice(r.w).map(k=>t(k)):[];
+ return [
+  [t('crops')[r.crop]+' – '+t('stages')[r.stage]+'. '+t('st_care')[r.stage],'🌿'],
+  [t('c_water')(wLabel(water))+' '+t('s_irr')[r.soil]+' '+t('st_irr')[r.stage],'💧'],
+  [t('st_fert')[r.stage]+' '+t('fert_note'),'🧪'],
+  [t('dis_gen')+(r.w&&r.w.hum>=80?' '+t('dis_hum'):''),'🛡️'],
+  [t('seas')[season],'📅'],
+  [r.w?(wx.length?wx.join(' '):t('a_ok')):t('needloc'),'⚠️']
+ ];
+}
+function renderRec(r){
+ $('#recOut').innerHTML=recSections(r).map((s,i)=>`<div class="card"><h3 class="font-bold">${s[1]} ${t('sec')[i]}</h3><p class="mt-2 text-sm text-stone-700">${esc(s[0])}</p></div>`).join('');
+}
+
+/* ---------- dashboard ---------- */
+function renderDash(){
+ const h=J('as_hist',[]),w=J('as_weather',null),rec=J('as_rec',null);
+ $('#dScans').textContent=h.length;
+ $('#dHist').innerHTML=h.length?h.slice(0,6).map(x=>`<div class="flex justify-between border-b border-stone-100 py-1"><span>${esc(x.label)}</span><span class="text-stone-500">${x.conf}% · ${new Date(x.t).toLocaleDateString()}</span></div>`).join(''):`<span class="text-stone-500">${t('none')}</span>`;
+ $('#dWeather').innerHTML=w?`<div class="flex items-center gap-3"><span class="text-4xl">${wi(w.code)}</span><div><b>${esc(w.name)}</b><div>${w.temp}°C · 💧${w.hum}% · 🌧️${w.rain}% · 💨${w.wind} km/h</div></div></div>`:`<span class="text-stone-500">${t('nowx')}</span>`;
+ const al=[];if(w)al.push(...advice(w).map(k=>t(k)));
+ h.slice(0,3).filter(x=>x.cat&&x.cat!=='healthy').forEach(x=>al.push('🔬 '+x.label));
+ $('#dAlerts').innerHTML=al.length?list(al):`<span class="text-stone-500">${w?t('a_ok'):t('none')}</span>`;
+ $('#dRec').innerHTML=rec?recSections(rec).slice(0,4).map((s,i)=>`<p class="mb-2"><b>${s[1]} ${t('sec')[i]}:</b> ${esc(s[0])}</p>`).join(''):`<span class="text-stone-500">${t('norec')}</span>`;
+}
+$('#clrBtn').onclick=()=>{localStorage.removeItem('as_hist');renderDash()};
+
+/* ---------- contact (opens the user's email app; no server storage) ---------- */
+$('#cBtn').onclick=()=>{
+ const n=$('#cName').value.trim(),e=$('#cEmail').value.trim(),m=$('#cMsg').value.trim(),o=$('#cOut');
+ if(!n||!m||!/^\S+@\S+\.\S+$/.test(e)){setMsg(o,t('bad'));return}
+ setMsg(o,t('sent'),false);
+ location.href=`mailto:contact@agrismart.example?subject=${encodeURIComponent('AgriSmart message from '+n)}&body=${encodeURIComponent(m+'\n\n'+n+' <'+e+'>')}`;
+};
+
+applyLang();show();
+</script>
+</body>
+</html>
